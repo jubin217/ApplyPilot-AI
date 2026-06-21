@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+langchain
+langchain-ollama
+langgraph
+playwright
+pydantic
+pypdf
+python-multipart
+requests
+playwright-stealth
