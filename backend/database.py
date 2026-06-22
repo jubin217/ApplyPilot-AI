@@ -56,6 +56,24 @@ def init_db():
     )
     """)
     
+    # 4. Chat History Table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS chat_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        role TEXT,
+        content TEXT,
+        timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+    
+    # Check if chat history has any records, if not insert default welcome message
+    cursor.execute("SELECT COUNT(*) FROM chat_history")
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("""
+        INSERT INTO chat_history (role, content)
+        VALUES ('assistant', 'Hi there! I am AI Career Chat, your career assistant. Tell me about your background, current projects, skills, or job search criteria, and I will automatically build your profile memory!')
+        """)
+        
     conn.commit()
     conn.close()
 
@@ -145,6 +163,28 @@ def update_application_status(job_url, status):
     conn.commit()
     conn.close()
 
-# Initialize DB on import if file doesn't exist
-if not os.path.exists(DB_PATH):
-    init_db()
+# Chat History CRUD
+def get_chat_history():
+    conn = get_db_connection()
+    rows = conn.execute("SELECT role, content FROM chat_history ORDER BY id ASC").fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+
+def save_chat_message(role, content):
+    conn = get_db_connection()
+    conn.execute("INSERT INTO chat_history (role, content) VALUES (?, ?)", (role, content))
+    conn.commit()
+    conn.close()
+
+def clear_chat_history():
+    conn = get_db_connection()
+    conn.execute("DELETE FROM chat_history")
+    conn.execute("""
+    INSERT INTO chat_history (role, content)
+    VALUES ('assistant', 'Hi there! I am AI Career Chat, your career assistant. Tell me about your background, current projects, skills, or job search criteria, and I will automatically build your profile memory!')
+    """)
+    conn.commit()
+    conn.close()
+
+# Initialize DB on import to ensure all tables are created
+init_db()

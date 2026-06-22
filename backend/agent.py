@@ -824,7 +824,7 @@ def fill_form_node(state: AgentState) -> AgentState:
         elif "linkedin" in label_lower:
             target_val = profile.get("linkedin", "")
             action_type = "fill"
-        elif ftype == "file" or "resume" in label_lower or "cv" in label_lower:
+        elif ftype == "file":
             # Check if resume is already uploaded/present on the page text
             resume_filename = os.path.basename(resume_path) if resume_path else ""
             page_text_lower = page.locator("body").inner_text().lower()

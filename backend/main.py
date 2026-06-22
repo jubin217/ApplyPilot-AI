@@ -17,7 +17,8 @@ from pydantic import BaseModel
 from typing import Optional
 
 from backend.database import (
-    get_profile, update_profile, get_preferences, save_preference, delete_preference, get_applications
+    get_profile, update_profile, get_preferences, save_preference, delete_preference, get_applications,
+    get_chat_history, save_chat_message, clear_chat_history
 )
 from backend.resume_parser import parse_resume
 from backend.agent import AgentState, browser_session
@@ -269,6 +270,15 @@ def api_delete_preference(key: str):
 def api_get_applications():
     return get_applications()
 
+@app.get("/api/chat/history")
+def api_get_chat_history():
+    return get_chat_history()
+
+@app.delete("/api/chat/history")
+def api_clear_chat_history():
+    clear_chat_history()
+    return get_chat_history()
+
 @app.post("/api/agent/start")
 def api_start_agent(payload: QueryPayload):
     profile = get_profile()
@@ -276,6 +286,8 @@ def api_start_agent(payload: QueryPayload):
         raise HTTPException(status_code=400, detail="Please upload a resume first.")
         
     runner.start(payload.query)
+    save_chat_message("user", payload.query)
+    save_chat_message("system", f"🚀 Launching pilot agent for query: \"{payload.query}\"")
     return {"message": "Agent started successfully."}
 
 @app.post("/api/agent/respond")
@@ -348,7 +360,7 @@ def api_chat(payload: ChatPayload):
     preferences = get_preferences()
     
     system_prompt = f"""
-You are Comet AI, a highly intelligent career assistant. Your goal is to talk with the applicant, guide them, and help them refine their job application preferences, tech stacks, current projects, and overall job search profile.
+You are AI Career Chat, a highly intelligent career assistant. Your goal is to talk with the applicant, guide them, and help them refine their job application preferences, tech stacks, current projects, and overall job search profile.
 
 Applicant Profile Context:
 Name: {profile.get('name', 'Unknown')}
@@ -418,6 +430,10 @@ If no new facts or preferences are mentioned or extracted, set the JSON payload 
                 if clean_k and clean_k not in ["field", "question", "input", "textarea", "select"]:
                     save_preference(clean_k, str(v))
                     
+        # Save messages to database
+        save_chat_message("user", payload.message)
+        save_chat_message("assistant", response_text)
+                    
         return {
             "response": response_text,
             "extracted_info": extracted_info,
@@ -426,8 +442,11 @@ If no new facts or preferences are mentioned or extracted, set the JSON payload 
     except Exception as e:
         import traceback
         print(f"Error in chat endpoint: {traceback.format_exc()}")
+        err_msg = f"Sorry, I encountered an error processing that: {e}"
+        save_chat_message("user", payload.message)
+        save_chat_message("assistant", err_msg)
         return {
-            "response": f"Sorry, I encountered an error processing that: {e}",
+            "response": err_msg,
             "extracted_info": {},
             "preferences": get_preferences()
         }

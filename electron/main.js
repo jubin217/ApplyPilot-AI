@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, Menu } = require('electron');
 const path = require('path');
 const { spawn } = require('child_process');
 
@@ -55,6 +55,7 @@ function createWindow() {
 }
 
 app.on('ready', () => {
+  Menu.setApplicationMenu(null);
   startBackend();
   createWindow();
 });
